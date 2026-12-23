@@ -51,9 +51,20 @@ input[type=range]{width:100%;height:32px;margin-top:4px;accent-color:var(--rouge
 .actions button{min-height:50px;border-radius:14px;font-weight:700;background:var(--noir);color:var(--clair)}
 .actions #raz{background:none;color:var(--noir);font-weight:500;text-decoration:underline}
 :focus-visible{outline:3px solid var(--noir);outline-offset:2px}
+.texture{background:var(--clair);border:1px solid var(--trait);border-radius:20px;padding:16px 16px 18px}
+.texture h2{margin:0;font-size:16px;font-weight:600;color:var(--gris)}
+.texture .nom{font:700 24px/1.2 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+.texture input{margin-top:8px}
+.bouts{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--gris)}
+.bouts span:last-child{text-align:right}
+.effet{margin-top:12px;font-size:16px;min-height:134px}
+.effet button{display:block;margin-top:10px;min-height:44px;padding:0 16px;border-radius:12px;background:var(--noir);color:var(--clair);font-weight:600}
+.puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:14px}
+.puces span{background:var(--creme);border-radius:8px;padding:4px 9px;font-variant-numeric:tabular-nums}
+.texture+h2,#reglages h2:first-child{margin-top:26px}
 nav{position:fixed;inset:auto 0 0;z-index:2;background:var(--clair);border-top:1px solid var(--trait);padding:6px 12px calc(env(safe-area-inset-bottom) + 6px)}
 nav>div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-nav button{min-height:46px;border-radius:12px;background:none;font-size:16px}
+nav button{min-height:46px;border-radius:12px;background:none;font-size:15px;padding:0;white-space:nowrap}
 nav button[aria-current=page]{background:var(--rouge);color:var(--clair);font-weight:700}
 .methode{padding-left:0;list-style:none;counter-reset:n}
 .methode li{counter-increment:n;position:relative;padding:14px 0 14px 44px;border-bottom:1px solid var(--trait)}
@@ -67,6 +78,14 @@ nav button[aria-current=page]{background:var(--rouge);color:var(--clair);font-we
 <div class="titre"><div class="marque"><img src="icon.png" alt="" onerror="this.remove()"><h1>Pâte & Son</h1></div></div>
 <section class="haut" aria-label="Quantités"><dl class="res" id="res"></dl><p class="total" id="total"></p></section>
 <main>
+  <section class="texture">
+    <h2><label for="texture">Texture</label></h2>
+    <p class="nom" id="texNom"></p>
+    <input type="range" id="texture" min="0" max="4" step="1">
+    <div class="bouts" aria-hidden="true"><span id="bout0"></span><span id="bout1"></span></div>
+    <div class="effet" id="texEffet"></div>
+    <div class="puces" id="texPuces"></div>
+  </section>
   <div id="reglages"></div>
   <p class="note alerte" id="alerte" role="status"></p>
   <p class="note" id="note"></p>
@@ -86,7 +105,7 @@ nav button[aria-current=page]{background:var(--rouge);color:var(--clair);font-we
 const $=i=>document.getElementById(i);
 const f=(x,d=0)=>x.toLocaleString("fr-BE",{minimumFractionDigits:d,maximumFractionDigits:d});
 const s=n=>n>1?"s":"";
-const gr=(x,d=0)=>f(x,d)+" g";
+const gr=(x,d=0)=>f(x,d)+"\u00a0g";
 // Un champ : [nom, min, max, pas, unité, décimales]
 const TEMP=["Température ambiante",15,32,1," °C"], FRIGO=["Temps au frigo (4 °C)",0,72,1," h"];
 const LEVURE={titre:"Levure boulangère",cle:"lev",options:{fraiche:"Fraîche",seche:"Sèche instantanée"}};
@@ -114,6 +133,12 @@ const RECETTES={
       ["Pâtons",{nb:["Nombre de pâtons",1,50,1,""],poids:["Poids d’un pâton",180,320,5," g"],hydra:["Hydratation",55,80,1," %"],sel:["Sel (sur la farine)",1.5,3.5,.1," %",1]}],
       ["Pousse",{temp:TEMP,heures:["Temps à température ambiante",3,48,1," h"],frigo:FRIGO}]],
     choix:LEVURE, note:NOTE_LEVURE,
+    texture:{bouts:["Facile à travailler","Très aérée"],court:{hydra:"Hydratation",poids:"Pâton"},niveaux:[
+      ["Très facile",{hydra:58,poids:230},"Pâte ferme qui colle peu et s’étale sans stress : parfaite pour débuter. En échange, la pizza est plus fine et plus sèche, surtout dans un four de cuisine."],
+      ["Facile",{hydra:60,poids:240},"Pâte encore simple à manipuler, avec un bord un peu plus gonflé. Elle sèche vite : ne la laisse pas trop longtemps au four."],
+      ["Classique",{hydra:62,poids:250},"L’équilibre napolitain : souple, bord gonflé, encore facile à étaler à la main."],
+      ["Aérée",{hydra:66,poids:265},"Plus d’eau, donc plus de bulles et un cœur plus moelleux. La pâte colle davantage : farine bien ton plan de travail."],
+      ["Très aérée",{hydra:70,poids:280},"Gros bord plein d’air et mie légère, mais pâte collante et délicate. Prends une farine forte (W 280 ou plus) et compte une longue pousse, idéalement au frigo."]]},
     calcul(e){
       const l=pctLevure(e),total=e.nb*e.poids,F=total/(1+(e.hydra+e.sel+l)/100),lev=F*l/100;
       return{total,resume:`${e.nb} pâton${s(e.nb)} de ${e.poids} g, soit ${gr(total)} de pâte`,alertes:alertesLevure(e,lev),
@@ -123,14 +148,16 @@ const RECETTES={
       const boule=Math.min(6,Math.floor(e.heures/2)),masse=e.heures-boule;
       return[
         ["Mélange",`Dissous la levure (${q[3]}) dans l’eau fraîche (${q[1]}). Ajoute la farine (${q[0]}) petit à petit, puis le sel (${q[2]}) une fois la pâte formée.`],
-        ["Pétris","10 à 15 minutes à la main, jusqu’à une pâte lisse et souple. Si elle résiste, laisse-la reposer 10 minutes et reprends."],
+        ["Pétris",e.hydra>=66
+          ?"Garde un petit verre de l’eau prévue et ajoute-le peu à peu en pétrissant. Après 10 minutes, fais 3 séries de plis espacées de 15 minutes, mains mouillées, pour donner de la force à la pâte."
+          :"10 à 15 minutes à la main, jusqu’à une pâte lisse et souple. Si elle résiste, laisse-la reposer 10 minutes et reprends."],
         ...(e.frigo?[
           ["Première pousse",`Couvre et laisse 1 h à ${e.temp} °C.`],
           ["Frigo",`Mets la pâte bien couverte au frigo pendant ${e.frigo} h.`],
           ...(masse>1?[["Retour à température",`Sors la pâte et laisse-la ${masse-1} h à ${e.temp} °C, couverte.`]]:[])
         ]:[["Première pousse",`Couvre et laisse la pâte en une seule masse ${masse} h à ${e.temp} °C.`]]),
         ["Boule",`Divise en ${e.nb} pâton${s(e.nb)} de ${e.poids} g et forme des boules bien serrées. Laisse-les pousser ${boule} h à ${e.temp} °C, dans un bac fermé et légèrement fariné.`],
-        ["Étale","À la main, du centre vers le bord, sans écraser le bord : c’est l’air qu’il contient qui fait gonfler la corniche. Évite le rouleau."],
+        ["Étale","À la main, du centre vers le bord, sans écraser le bord : c’est l’air qu’il contient qui fait gonfler la corniche. Évite le rouleau."+(e.hydra>=66?" Farine généreusement le plan de travail avec de la semoule fine.":"")],
         ["Cuis","Four à pizza : 430 à 480 °C, 60 à 90 secondes, en tournant la pizza. Four de cuisine : au maximum, sur une pierre ou un acier préchauffé au moins 45 minutes, 5 à 8 minutes."]];
     }},
   focaccia:{
@@ -140,6 +167,12 @@ const RECETTES={
       ["Plaque",{nb:["Nombre de plaques",1,6,1,""],long:["Longueur",15,60,1," cm"],larg:["Largeur",15,45,1," cm"],epais:["Épaisseur (pâte par cm²)",.5,1,.05," g",2]}],
       ["Pâte",{hydra:["Hydratation",60,85,1," %"],sel:["Sel (sur la farine)",1.5,3,.1," %",1],huile:["Huile d’olive (sur la farine)",0,10,1," %"]}],
       ["Pousse",{temp:TEMP,heures:["Temps à température ambiante",3,24,1," h"],frigo:FRIGO}]],
+    texture:{bouts:["Fine et croustillante","Haute et moelleuse"],court:{epais:"Épaisseur",hydra:"Hydratation",huile:"Huile"},niveaux:[
+      ["Très croustillante",{epais:.5,hydra:70,huile:2},"Fine, peu de mie et cuite à four plus chaud : elle craque sous la dent. Elle sèche vite, mange-la le jour même."],
+      ["Croustillante",{epais:.6,hydra:72,huile:3},"Dessous bien croustillant, avec un peu de moelleux au centre. Bien pour l’apéro, coupée en carrés."],
+      ["Classique",{epais:.7,hydra:75,huile:4},"Dorée et croustillante dehors, souple et alvéolée dedans."],
+      ["Moelleuse",{epais:.8,hydra:78,huile:5},"Plus haute et plus hydratée. L’huile dans la pâte attendrit la mie. Idéale pour des sandwichs."],
+      ["Très moelleuse",{epais:.9,hydra:80,huile:7},"Haute, très tendre, avec de grosses bulles. La pâte est très collante : garde les mains mouillées ou huilées et ne saute pas les plis."]]},
     choix:LEVURE, note:"Épaisseur : 0,5 g donne une focaccia fine, 0,7 g une classique, 0,9 g une bien haute. "+NOTE_LEVURE,
     calcul(e){
       const l=pctLevure(e),un=e.long*e.larg*e.epais,total=e.nb*un,F=total/(1+(e.hydra+e.sel+e.huile+l)/100),lev=F*l/100;
@@ -158,34 +191,41 @@ const RECETTES={
         ["Mets en plaque",`Huile généreusement ${e.nb>1?`les ${e.nb} plaques et verse ${gr(r.un)} de pâte dans chacune`:"la plaque et verse la pâte"}. Étale du bout des doigts. Si elle se rétracte, attends 15 minutes et recommence.`],
         ["Deuxième pousse",`Laisse ${plaque} h à ${e.temp} °C, jusqu’à ce que la pâte soit gonflée et pleine de bulles.`],
         ["Garnis","Par plaque, fouette 30 g d’eau, 20 g d’huile et une pincée de sel (en plus des quantités du haut). Verse sur la pâte et enfonce tes doigts jusqu’au fond. Ajoute gros sel et romarin."],
-        ["Cuis","220 °C, 20 à 25 minutes, jusqu’à une belle couleur dorée. Démoule vite sur une grille pour garder le dessous croustillant."]];
+        ["Cuis",(e.epais<=.6?"230 °C, 15 à 20 minutes":e.epais<.8?"220 °C, 20 à 25 minutes":"220 °C, 25 à 30 minutes")+", jusqu’à une belle couleur dorée. "+(e.epais<.8?"Démoule vite sur une grille pour garder le dessous croustillant.":"Si le dessus fonce trop vite, couvre-le de papier aluminium. Démoule sur une grille.")]];
     }},
   pain:{
     nom:"Pain au levain",
-    depart:{nb:1,poids:900,hydra:70,sel:2,levain:20,temp:22,type:"liquide"},
+    depart:{nb:1,poids:900,hydra:70,sel:2,huile:0,levain:20,temp:22,cuisson:22,type:"liquide"},
     groupes:[
-      ["Pains",{nb:["Nombre de pains",1,12,1,""],poids:["Poids de pâte par pain",400,1500,50," g"],hydra:["Hydratation totale",60,85,1," %"],sel:["Sel (sur la farine)",1.5,2.5,.1," %",1]}],
-      ["Levain",{levain:["Quantité de levain (sur la farine)",10,40,1," %"],temp:TEMP}]],
+      ["Pains",{nb:["Nombre de pains",1,12,1,""],poids:["Poids de pâte par pain",400,1500,50," g"],hydra:["Hydratation totale",60,85,1," %"],sel:["Sel (sur la farine)",1.5,2.5,.1," %",1],huile:["Huile d’olive (sur la farine)",0,10,1," %"]}],
+      ["Levain",{levain:["Quantité de levain (sur la farine)",10,40,1," %"],temp:TEMP}],
+      ["Cuisson",{cuisson:["Temps sans couvercle",10,35,1," min"]}]],
+    texture:{bouts:["Plus croustillant","Plus mou"],court:{hydra:"Hydratation",huile:"Huile",cuisson:"Sans couvercle"},niveaux:[
+      ["Très croustillant",{hydra:75,huile:0,cuisson:30},"Croûte épaisse et bien brune, mie très ouverte. La longue cuisson sans couvercle sèche la croûte. La pâte est collante, donc plus difficile à façonner."],
+      ["Croustillant",{hydra:72,huile:0,cuisson:26},"Belle croûte qui craque et mie alvéolée. La pâte demande un peu d’habitude au façonnage."],
+      ["Équilibré",{hydra:70,huile:0,cuisson:22},"Le pain de campagne classique : croûte croustillante et mie souple."],
+      ["Moelleux",{hydra:68,huile:3,cuisson:18},"Un peu d’huile attendrit la mie, et la cuisson plus courte garde une croûte fine. La pâte est plus facile à façonner."],
+      ["Très mou",{hydra:66,huile:6,cuisson:14},"Mie serrée et tendre, croûte fine et souple, parfait pour des tartines ou des sandwichs. L’huile l’aide aussi à rester mou plus longtemps."]]},
     choix:{titre:"Type de levain",cle:"type",options:{liquide:"Liquide (100 %)",dur:"Dur (50 %)"}},
     note:"L’hydratation et le sel tiennent compte de la farine et de l’eau déjà dans ton levain. Le temps de pousse est une estimation : fie-toi surtout au volume de la pâte.",
     // Pointage : repère de 4 h 30 à 24 °C avec 20 % de levain.
     calcul(e){
-      const hl=e.type==="dur"?.5:1,total=e.nb*e.poids,FT=total/(1+(e.hydra+e.sel)/100);
+      const hl=e.type==="dur"?.5:1,total=e.nb*e.poids,FT=total/(1+(e.hydra+e.sel+e.huile)/100);
       const F=FT/(1+e.levain/100/(1+hl)),L=F*e.levain/100;
       const h=Math.round(9*2**((24-e.temp)/8)*Math.sqrt(20/e.levain))/2,duree=Math.floor(h)+" h"+(h%1?" 30":"");
       return{total,duree,resume:`${e.nb} pain${s(e.nb)} de ${gr(e.poids)}, première pousse : environ ${duree}`,alertes:[],
-        ing:[["Farine",F,0],["Eau",FT*e.hydra/100-L*hl/(1+hl),0],["Sel",FT*e.sel/100,1],["Levain",L,0]]};
+        ing:[["Farine",F,0],["Eau",FT*e.hydra/100-L*hl/(1+hl),0],["Sel",FT*e.sel/100,1],["Levain",L,0],...(e.huile?[["Huile",FT*e.huile/100,0]]:[])]};
     },
     methode(e,q,r){return[
       ["Prépare le levain",`Nourris-le quelques heures avant. Il est prêt quand il a au moins doublé et qu’il est plein de bulles. Il t’en faut ${q[3]} ; garde un peu du reste pour la prochaine fois.`],
       ["Autolyse",`Mélange la farine (${q[0]}) et l’eau (${q[1]}), sans pétrir. Couvre et laisse reposer 45 minutes.`],
-      ["Incorpore",`Ajoute le levain (${q[3]}), puis le sel (${q[2]}), en pinçant la pâte avec les mains mouillées.`],
+      ["Incorpore",`Ajoute le levain (${q[3]}), puis le sel (${q[2]}), en pinçant la pâte avec les mains mouillées.${e.huile?` Termine par l’huile (${q[4]}), en plusieurs fois.`:""}`],
       ["Première pousse",`Environ ${r.duree} à ${e.temp} °C, à couvert. Pendant les 2 premières heures, fais 4 séries de plis espacées de 30 minutes. Arrête quand la pâte a pris environ la moitié de son volume et tremblote.`],
       ["Façonne",`${e.nb>1?`Divise en ${e.nb} pâtons de ${gr(e.poids)}. `:""}Préforme en boule, laisse détendre 20 minutes, puis façonne bien serré. Pose dans un banneton fariné, soudure vers le haut.`],
       ["Frigo","12 à 16 h au frigo, à couvert. Le pain aura plus de goût et sera plus facile à grigner."],
       ["Préchauffe","Four à 250 °C avec une cocotte en fonte et son couvercle, au moins 45 minutes. La cocotte est brûlante, poignées comprises : mets de vrais gants de four."],
-      ["Cuis","Retourne le pain sur du papier cuisson, entaille-le avec une lame et dépose-le dans la cocotte. 20 minutes avec couvercle, puis 20 à 25 minutes sans couvercle à 230 °C. À cœur, il doit atteindre environ 96 °C."],
-      ["Laisse refroidir","Au moins 1 h 30 sur une grille avant de couper, sinon la mie reste collante."]];}}
+      ["Cuis","Retourne le pain sur du papier cuisson, entaille-le avec une lame et dépose-le dans la cocotte. 20 minutes avec couvercle, puis environ "+e.cuisson+" minutes sans couvercle à "+(e.cuisson>=20?230:210)+" °C. À cœur, il doit atteindre environ 96 °C : sinon, prolonge un peu."+(e.cuisson>=28?" Pour une croûte encore plus craquante, laisse-le 5 minutes de plus four éteint, porte entrouverte.":"")],
+      ["Laisse refroidir","Au moins 1 h 30 sur une grille avant de couper, sinon la mie reste collante."+(e.huile>=3?" Couvre-le d’un torchon propre : la vapeur garde la croûte souple.":"")]];}}
 };
 
 // Réglages, gardés séparément pour chaque recette
@@ -200,6 +240,28 @@ for(const p in RECETTES){
 if(RECETTES[garde.page])page=garde.page;
 const champs=()=>Object.assign({},...RECETTES[page].groupes.map(g=>g[1]));
 
+// Le profil est déduit des réglages : si aucun ne correspond, c'est du « sur mesure ».
+function profil(){
+  const N=RECETTES[page].texture.niveaux,e=etats[page];
+  const exact=N.findIndex(n=>Object.keys(n[1]).every(k=>e[k]===n[1][k]));
+  const ch=champs(),ecart=n=>Object.keys(n[1]).reduce((t,k)=>t+Math.abs(n[1][k]-e[k])/(ch[k][2]-ch[k][1]),0);
+  return{exact:exact>=0,i:exact>=0?exact:N.reduce((m,n,i)=>ecart(n)<ecart(N[m])?i:m,0)};
+}
+function appliquer(i){Object.assign(etats[page],RECETTES[page].texture.niveaux[i][1]);maj()}
+$("texture").oninput=x=>appliquer(+x.target.value);
+function majTexture(){
+  const T=RECETTES[page].texture,ch=champs(),p=profil(),n=T.niveaux[p.i];
+  $("texture").value=p.i;
+  $("texNom").textContent=p.exact?n[0]:"Sur mesure";
+  $("texture").setAttribute("aria-valuetext",$("texNom").textContent);
+  $("bout0").textContent=T.bouts[0];$("bout1").textContent=T.bouts[1];
+  $("texEffet").textContent=p.exact?n[2]:`Tu as changé un réglage à la main, il est gardé. Le profil le plus proche est « ${n[0]} ».`;
+  if(!p.exact){
+    const b=document.createElement("button");b.type="button";b.textContent=`Revenir à « ${n[0]} »`;
+    b.onclick=()=>appliquer(p.i);$("texEffet").append(b);
+  }
+  $("texPuces").innerHTML=Object.keys(T.court).map(k=>`<span>${T.court[k]} ${$("o-"+k).textContent}${k==="epais"?"/cm²":""}</span>`).join("");
+}
 function ouvrir(p){
   page=p;const R=RECETTES[p],zone=$("reglages");zone.textContent="";
   for(const[titre,ch]of R.groupes){
@@ -229,6 +291,7 @@ const quantites=r=>r.ing.map(([,x,d])=>gr(x,d));
 function maj(){
   const R=RECETTES[page],e=etats[page],ch=champs(),r=R.calcul(e);
   for(const k in ch){$(k).value=e[k];$("o-"+k).textContent=f(e[k],ch[k][5]||0)+ch[k][4]}
+  majTexture();
   $("res").className="res"+(r.ing.length>4?" cinq":"");
   $("res").innerHTML=r.ing.map(([n,x,d])=>`<div><dt>${n}</dt><dd>${x>=10000?f(x/1000,2)+" <small>kg</small>":f(x,d)+" <small>g</small>"}</dd></div>`).join("");
   $("total").textContent=r.resume;
@@ -242,7 +305,7 @@ $("raz").onclick=()=>{etats[page]={...RECETTES[page].depart};maj()};
 $("partage").onclick=async()=>{
   const R=RECETTES[page],e=etats[page],r=R.calcul(e),q=quantites(r),b=$("partage");
   const pousse=e.heures?`\n\nPousse : ${e.heures} h à ${e.temp} °C${e.frigo?` + ${e.frigo} h au frigo`:""}`:`\n\nTempérature : ${e.temp} °C, levain ${e.type}`;
-  const t=`Pâte & Son : ${R.nom}\n${r.resume}\n\n${r.ing.map(([n],i)=>`${n} : ${q[i]}`).join("\n")}${pousse}`;
+  const t=`Pâte & Son : ${R.nom} (${$("texNom").textContent.toLowerCase()})\n${r.resume}\n\n${r.ing.map(([n],i)=>`${n} : ${q[i]}`).join("\n")}${pousse}`;
   const dire=m=>{b.textContent=m;setTimeout(()=>b.textContent="Partager la recette",2000)};
   try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);dire("Recette copiée")}}
   catch(x){if(x.name!=="AbortError")dire("Partage impossible ici")}
