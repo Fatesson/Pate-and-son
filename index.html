@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pâte & Son</title>
+<meta name="description" content="Calculateur de pâte à pizza napolitaine">
+<meta name="theme-color" content="#C8321F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pâte & Son">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{--rouge:#C8321F;--fonce:#A82616;--creme:#F6EBD9;--clair:#FFF9EF;--noir:#1F1B1A;--gris:#6B5D52;--trait:#E0CFB6}
+*{box-sizing:border-box;margin:0}
+html{background:var(--rouge);-webkit-text-size-adjust:100%}
+body{font:17px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:var(--noir);background:var(--creme);min-height:100vh}
+.haut{background:var(--rouge);color:var(--clair);padding:calc(env(safe-area-inset-top) + 18px) 20px 24px;border-radius:0 0 28px 28px}
+.haut>*,main{max-width:520px;margin-inline:auto}
+.marque{display:flex;align-items:center;gap:12px}
+.marque img{width:44px;height:44px;border-radius:11px;object-fit:cover}
+h1{font:700 26px/1.1 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;margin-top:22px}
+.res dt{font-size:15px}
+.res dd{font:700 36px/1.1 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res small{font-size:18px;font-weight:600}
+.total{margin-top:16px;font-size:15px}
+main{padding:24px 20px calc(env(safe-area-inset-bottom) + 32px)}
+h2{font:700 20px/1.2 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;margin:26px 0 4px}
+h2:first-child{margin-top:0}
+.ligne{padding:14px 0;border-bottom:1px solid var(--trait)}
+.tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pas{display:flex;align-items:center;gap:4px;flex:none}
+.pas output{min-width:76px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+.pas button{width:44px;height:44px;border-radius:50%;background:var(--clair);border:1px solid var(--trait);font-size:22px;line-height:1}
+.pas button:active{background:var(--trait)}
+input[type=range]{width:100%;height:32px;margin-top:4px;accent-color:var(--rouge);display:block}
+.choix{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--trait);padding:4px;border-radius:14px;margin-top:10px}
+.choix button{min-height:44px;border-radius:11px;background:none}
+.choix button[aria-pressed=true]{background:var(--clair);font-weight:700}
+.note{font-size:15px;color:var(--gris);margin-top:16px}
+.alerte{color:var(--fonce);font-weight:600}
+.actions{display:grid;gap:10px;margin-top:24px}
+.actions button{min-height:50px;border-radius:14px;font-weight:700;background:var(--noir);color:var(--clair)}
+.actions #raz{background:none;color:var(--noir);font-weight:500;text-decoration:underline}
+:focus-visible{outline:3px solid var(--noir);outline-offset:2px}
+@media(max-width:350px){.res dd{font-size:29px}}
+</style>
+</head>
+<body>
+<header class="haut">
+  <div class="marque"><img src="icon.png" alt="" onerror="this.remove()"><h1>Pâte & Son</h1></div>
+  <dl class="res">
+    <div><dt>Farine</dt><dd id="farine"></dd></div>
+    <div><dt>Eau</dt><dd id="eau"></dd></div>
+    <div><dt>Sel</dt><dd id="sel"></dd></div>
+    <div><dt id="nomLevure"></dt><dd id="levure"></dd></div>
+  </dl>
+  <p class="total" id="total"></p>
+</header>
+<main>
+  <h2>Pâtons</h2><div id="g1"></div>
+  <h2>Pousse</h2><div id="g2"></div>
+  <h2>Levure boulangère</h2>
+  <div class="choix">
+    <button type="button" data-lev="fraiche">Fraîche</button>
+    <button type="button" data-lev="seche">Sèche instantanée</button>
+  </div>
+  <p class="note alerte" id="alerte" role="status"></p>
+  <p class="note">La levure est une estimation de départ. Note tes résultats et ajuste selon ta farine et ton frigo.</p>
+  <div class="actions">
+    <button type="button" id="partage">Partager la recette</button>
+    <button type="button" id="raz">Remettre les réglages de départ</button>
+  </div>
+</main>
+<script>
+const CHAMPS={
+  nb:{n:"Nombre de pâtons",min:1,max:50,pas:1,u:"",g:1},
+  poids:{n:"Poids d’un pâton",min:180,max:320,pas:5,u:" g",g:1},
+  hydra:{n:"Hydratation",min:55,max:80,pas:1,u:" %",g:1},
+  sel:{n:"Sel (sur la farine)",min:1.5,max:3.5,pas:.1,u:" %",g:1},
+  temp:{n:"Température ambiante",min:15,max:32,pas:1,u:" °C",g:2},
+  heures:{n:"Temps à température ambiante",min:3,max:48,pas:1,u:" h",g:2},
+  frigo:{n:"Temps au frigo (4 °C)",min:0,max:72,pas:1,u:" h",g:2}
+};
+const DEPART={nb:4,poids:250,hydra:62,sel:2.8,temp:20,heures:24,frigo:0,lev:"fraiche"};
+let e={...DEPART};
+try{
+  const s=JSON.parse(localStorage.getItem("pate"))||{};
+  for(const k in CHAMPS)if(Number.isFinite(s[k]))e[k]=Math.min(CHAMPS[k].max,Math.max(CHAMPS[k].min,s[k]));
+  if(s.lev==="seche")e.lev="seche";
+}catch(_){}
+const $=i=>document.getElementById(i);
+const f=(x,d=0)=>x.toLocaleString("fr-BE",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+// Levure : repère de 0,10 % de levure fraîche pour 24 h à 20 °C.
+// L'activité double tous les 8 °C ; une heure de frigo compte pour 0,15 h à 20 °C.
+function calcul(e){
+  const h=e.heures*2**((e.temp-20)/8)+e.frigo*.15;
+  let lev=.10*(24/h)**1.3;
+  if(e.lev==="seche")lev/=3;
+  const total=e.nb*e.poids, farine=total/(1+(e.hydra+e.sel+lev)/100);
+  return{total,farine,eau:farine*e.hydra/100,sel:farine*e.sel/100,levure:farine*lev/100};
+}
+for(const k in CHAMPS){
+  const c=CHAMPS[k],d=document.createElement("div");d.className="ligne";
+  d.innerHTML=`<div class="tete"><label for="${k}">${c.n}</label><div class="pas"><button type="button" aria-label="Diminuer : ${c.n}">−</button><output id="o-${k}" for="${k}"></output><button type="button" aria-label="Augmenter : ${c.n}">+</button></div></div><input type="range" id="${k}" min="${c.min}" max="${c.max}" step="${c.pas}">`;
+  $("g"+c.g).append(d);
+  const set=v=>{e[k]=Math.min(c.max,Math.max(c.min,Math.round(v*10)/10));maj()};
+  const[b1,b2]=d.querySelectorAll("button");
+  b1.onclick=()=>set(e[k]-c.pas);b2.onclick=()=>set(e[k]+c.pas);
+  d.querySelector("input").oninput=x=>set(+x.target.value);
+}
+const nomLev=()=>e.lev==="seche"?"Levure sèche":"Levure fraîche";
+function maj(){
+  for(const k in CHAMPS){$(k).value=e[k];$("o-"+k).textContent=f(e[k],k==="sel"?1:0)+CHAMPS[k].u}
+  const r=calcul(e),g=(x,d)=>f(x,d)+" <small>g</small>";
+  $("farine").innerHTML=g(r.farine);$("eau").innerHTML=g(r.eau);
+  $("sel").innerHTML=g(r.sel,1);$("levure").innerHTML=g(r.levure,2);
+  $("nomLevure").textContent=nomLev();
+  $("total").textContent=`${e.nb} pâton${e.nb>1?"s":""} de ${e.poids} g, soit ${f(r.total)} g de pâte`;
+  document.querySelectorAll("[data-lev]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lev===e.lev));
+  const a=[];
+  if(r.levure<1)a.push("Moins de 1 g de levure : utilise une balance de précision (0,01 g).");
+  if(e.temp>=27&&e.heures>=12)a.push("Longue pousse par forte chaleur : la pâte risque de trop fermenter. Raccourcis ou passe par le frigo.");
+  $("alerte").textContent=a.join(" ");
+  try{localStorage.setItem("pate",JSON.stringify(e))}catch(_){}
+}
+document.querySelectorAll("[data-lev]").forEach(b=>b.onclick=()=>{e.lev=b.dataset.lev;maj()});
+$("raz").onclick=()=>{e={...DEPART};maj()};
+$("partage").onclick=async()=>{
+  const r=calcul(e),t=`Pâte & Son\n${e.nb} pâtons de ${e.poids} g\n\nFarine : ${f(r.farine)} g\nEau : ${f(r.eau)} g (${e.hydra} %)\nSel : ${f(r.sel,1)} g\n${nomLev()} : ${f(r.levure,2)} g\n\nPousse : ${e.heures} h à ${e.temp} °C${e.frigo?` + ${e.frigo} h au frigo`:""}`;
+  const b=$("partage");
+  try{
+    if(navigator.share)await navigator.share({text:t});
+    else{await navigator.clipboard.writeText(t);b.textContent="Recette copiée";setTimeout(()=>b.textContent="Partager la recette",2000)}
+  }catch(x){if(x.name!=="AbortError"){b.textContent="Partage impossible ici";setTimeout(()=>b.textContent="Partager la recette",2000)}}
+};
+maj();
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
