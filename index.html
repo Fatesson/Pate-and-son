@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pâte & Son</title>
-<meta name="description" content="Calculateur de pâte à pizza napolitaine">
+<meta name="description" content="Calculateur de pâtes : pizza napolitaine, focaccia et pain au levain">
 <meta name="theme-color" content="#C8321F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,17 +18,20 @@
 *{box-sizing:border-box;margin:0}
 html{background:var(--rouge);-webkit-text-size-adjust:100%}
 body{font:17px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:var(--noir);background:var(--creme);min-height:100vh}
-.haut{background:var(--rouge);color:var(--clair);padding:calc(env(safe-area-inset-top) + 18px) 20px 24px;border-radius:0 0 28px 28px}
-.haut>*,main{max-width:520px;margin-inline:auto}
+.encoche{position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--rouge);z-index:3}
+.titre{background:var(--rouge);color:var(--clair);padding:calc(env(safe-area-inset-top) + 14px) 20px 4px}
+.haut{position:sticky;top:env(safe-area-inset-top);z-index:2;background:var(--rouge);color:var(--clair);padding:10px 20px 14px;border-radius:0 0 22px 22px}
+.titre>*,.haut>*,main,nav>div{max-width:520px;margin-inline:auto}
 .marque{display:flex;align-items:center;gap:12px}
 .marque img{width:44px;height:44px;border-radius:11px;object-fit:cover}
 h1{font:700 26px/1.1 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
-.res{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;margin-top:22px}
-.res dt{font-size:15px}
-.res dd{font:700 36px/1.1 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.res small{font-size:18px;font-weight:600}
-.total{margin-top:16px;font-size:15px}
-main{padding:24px 20px calc(env(safe-area-inset-bottom) + 32px)}
+.res{display:flex;justify-content:space-between;gap:8px}
+.res dt{font-size:14px}
+.res dd{font:700 23px/1.2 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res small{font-size:14px;font-weight:600}
+.res.cinq{gap:5px}.res.cinq dd{font-size:18.5px}.res.cinq dt{font-size:13px}
+.total{margin-top:6px;font-size:14px}
+main{padding:24px 20px calc(env(safe-area-inset-bottom) + 96px)}
 h2{font:700 20px/1.2 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;margin:26px 0 4px}
 h2:first-child{margin-top:0}
 .ligne{padding:14px 0;border-bottom:1px solid var(--trait)}
@@ -48,99 +51,203 @@ input[type=range]{width:100%;height:32px;margin-top:4px;accent-color:var(--rouge
 .actions button{min-height:50px;border-radius:14px;font-weight:700;background:var(--noir);color:var(--clair)}
 .actions #raz{background:none;color:var(--noir);font-weight:500;text-decoration:underline}
 :focus-visible{outline:3px solid var(--noir);outline-offset:2px}
-@media(max-width:350px){.res dd{font-size:29px}}
+nav{position:fixed;inset:auto 0 0;z-index:2;background:var(--clair);border-top:1px solid var(--trait);padding:6px 12px calc(env(safe-area-inset-bottom) + 6px)}
+nav>div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+nav button{min-height:46px;border-radius:12px;background:none;font-size:16px}
+nav button[aria-current=page]{background:var(--rouge);color:var(--clair);font-weight:700}
+.methode{padding-left:0;list-style:none;counter-reset:n}
+.methode li{counter-increment:n;position:relative;padding:14px 0 14px 44px;border-bottom:1px solid var(--trait)}
+.methode li::before{content:counter(n);position:absolute;left:0;top:13px;width:28px;height:28px;border-radius:50%;background:var(--rouge);color:var(--clair);font-weight:700;font-size:15px;display:grid;place-items:center}
+.methode b{display:block}
+@media(max-width:350px){.res dd{font-size:17px}.res.cinq dd{font-size:14.5px}.res small,.res.cinq small{font-size:11px}.res dt,.res.cinq dt{font-size:11px}}
 </style>
 </head>
 <body>
-<header class="haut">
-  <div class="marque"><img src="icon.png" alt="" onerror="this.remove()"><h1>Pâte & Son</h1></div>
-  <dl class="res">
-    <div><dt>Farine</dt><dd id="farine"></dd></div>
-    <div><dt>Eau</dt><dd id="eau"></dd></div>
-    <div><dt>Sel</dt><dd id="sel"></dd></div>
-    <div><dt id="nomLevure"></dt><dd id="levure"></dd></div>
-  </dl>
-  <p class="total" id="total"></p>
-</header>
+<div class="encoche"></div>
+<div class="titre"><div class="marque"><img src="icon.png" alt="" onerror="this.remove()"><h1>Pâte & Son</h1></div></div>
+<section class="haut" aria-label="Quantités"><dl class="res" id="res"></dl><p class="total" id="total"></p></section>
 <main>
-  <h2>Pâtons</h2><div id="g1"></div>
-  <h2>Pousse</h2><div id="g2"></div>
-  <h2>Levure boulangère</h2>
-  <div class="choix">
-    <button type="button" data-lev="fraiche">Fraîche</button>
-    <button type="button" data-lev="seche">Sèche instantanée</button>
-  </div>
+  <div id="reglages"></div>
   <p class="note alerte" id="alerte" role="status"></p>
-  <p class="note">La levure est une estimation de départ. Note tes résultats et ajuste selon ta farine et ton frigo.</p>
+  <p class="note" id="note"></p>
+  <h2>Méthode</h2>
+  <ol class="methode" id="methode"></ol>
   <div class="actions">
     <button type="button" id="partage">Partager la recette</button>
     <button type="button" id="raz">Remettre les réglages de départ</button>
   </div>
 </main>
+<nav aria-label="Recettes"><div>
+  <button type="button" data-page="pizza">Pizza</button>
+  <button type="button" data-page="focaccia">Focaccia</button>
+  <button type="button" data-page="pain">Pain au levain</button>
+</div></nav>
 <script>
-const CHAMPS={
-  nb:{n:"Nombre de pâtons",min:1,max:50,pas:1,u:"",g:1},
-  poids:{n:"Poids d’un pâton",min:180,max:320,pas:5,u:" g",g:1},
-  hydra:{n:"Hydratation",min:55,max:80,pas:1,u:" %",g:1},
-  sel:{n:"Sel (sur la farine)",min:1.5,max:3.5,pas:.1,u:" %",g:1},
-  temp:{n:"Température ambiante",min:15,max:32,pas:1,u:" °C",g:2},
-  heures:{n:"Temps à température ambiante",min:3,max:48,pas:1,u:" h",g:2},
-  frigo:{n:"Temps au frigo (4 °C)",min:0,max:72,pas:1,u:" h",g:2}
-};
-const DEPART={nb:4,poids:250,hydra:62,sel:2.8,temp:20,heures:24,frigo:0,lev:"fraiche"};
-let e={...DEPART};
-try{
-  const s=JSON.parse(localStorage.getItem("pate"))||{};
-  for(const k in CHAMPS)if(Number.isFinite(s[k]))e[k]=Math.min(CHAMPS[k].max,Math.max(CHAMPS[k].min,s[k]));
-  if(s.lev==="seche")e.lev="seche";
-}catch(_){}
 const $=i=>document.getElementById(i);
 const f=(x,d=0)=>x.toLocaleString("fr-BE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const s=n=>n>1?"s":"";
+const gr=(x,d=0)=>f(x,d)+" g";
+// Un champ : [nom, min, max, pas, unité, décimales]
+const TEMP=["Température ambiante",15,32,1," °C"], FRIGO=["Temps au frigo (4 °C)",0,72,1," h"];
+const LEVURE={titre:"Levure boulangère",cle:"lev",options:{fraiche:"Fraîche",seche:"Sèche instantanée"}};
+const NOTE_LEVURE="La levure est une estimation de départ. Note tes résultats et ajuste selon ta farine et ton frigo.";
 
 // Levure : repère de 0,10 % de levure fraîche pour 24 h à 20 °C.
 // L'activité double tous les 8 °C ; une heure de frigo compte pour 0,15 h à 20 °C.
-function calcul(e){
-  const h=e.heures*2**((e.temp-20)/8)+e.frigo*.15;
-  let lev=.10*(24/h)**1.3;
-  if(e.lev==="seche")lev/=3;
-  const total=e.nb*e.poids, farine=total/(1+(e.hydra+e.sel+lev)/100);
-  return{total,farine,eau:farine*e.hydra/100,sel:farine*e.sel/100,levure:farine*lev/100};
+function pctLevure(e){
+  const h=e.heures*2**((e.temp-20)/8)+e.frigo*.15, p=.10*(24/h)**1.3;
+  return e.lev==="seche"?p/3:p;
 }
-for(const k in CHAMPS){
-  const c=CHAMPS[k],d=document.createElement("div");d.className="ligne";
-  d.innerHTML=`<div class="tete"><label for="${k}">${c.n}</label><div class="pas"><button type="button" aria-label="Diminuer : ${c.n}">−</button><output id="o-${k}" for="${k}"></output><button type="button" aria-label="Augmenter : ${c.n}">+</button></div></div><input type="range" id="${k}" min="${c.min}" max="${c.max}" step="${c.pas}">`;
-  $("g"+c.g).append(d);
-  const set=v=>{e[k]=Math.min(c.max,Math.max(c.min,Math.round(v*10)/10));maj()};
-  const[b1,b2]=d.querySelectorAll("button");
-  b1.onclick=()=>set(e[k]-c.pas);b2.onclick=()=>set(e[k]+c.pas);
-  d.querySelector("input").oninput=x=>set(+x.target.value);
-}
-const nomLev=()=>e.lev==="seche"?"Levure sèche":"Levure fraîche";
-function maj(){
-  for(const k in CHAMPS){$(k).value=e[k];$("o-"+k).textContent=f(e[k],k==="sel"?1:0)+CHAMPS[k].u}
-  const r=calcul(e),g=(x,d)=>f(x,d)+" <small>g</small>";
-  $("farine").innerHTML=g(r.farine);$("eau").innerHTML=g(r.eau);
-  $("sel").innerHTML=g(r.sel,1);$("levure").innerHTML=g(r.levure,2);
-  $("nomLevure").textContent=nomLev();
-  $("total").textContent=`${e.nb} pâton${e.nb>1?"s":""} de ${e.poids} g, soit ${f(r.total)} g de pâte`;
-  document.querySelectorAll("[data-lev]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lev===e.lev));
+function alertesLevure(e,levure){
   const a=[];
-  if(r.levure<1)a.push("Moins de 1 g de levure : utilise une balance de précision (0,01 g).");
+  if(levure<1)a.push("Moins de 1 g de levure : utilise une balance de précision (0,01 g).");
   if(e.temp>=27&&e.heures>=12)a.push("Longue pousse par forte chaleur : la pâte risque de trop fermenter. Raccourcis ou passe par le frigo.");
-  $("alerte").textContent=a.join(" ");
-  try{localStorage.setItem("pate",JSON.stringify(e))}catch(_){}
+  return a;
 }
-document.querySelectorAll("[data-lev]").forEach(b=>b.onclick=()=>{e.lev=b.dataset.lev;maj()});
-$("raz").onclick=()=>{e={...DEPART};maj()};
-$("partage").onclick=async()=>{
-  const r=calcul(e),t=`Pâte & Son\n${e.nb} pâtons de ${e.poids} g\n\nFarine : ${f(r.farine)} g\nEau : ${f(r.eau)} g (${e.hydra} %)\nSel : ${f(r.sel,1)} g\n${nomLev()} : ${f(r.levure,2)} g\n\nPousse : ${e.heures} h à ${e.temp} °C${e.frigo?` + ${e.frigo} h au frigo`:""}`;
-  const b=$("partage");
-  try{
-    if(navigator.share)await navigator.share({text:t});
-    else{await navigator.clipboard.writeText(t);b.textContent="Recette copiée";setTimeout(()=>b.textContent="Partager la recette",2000)}
-  }catch(x){if(x.name!=="AbortError"){b.textContent="Partage impossible ici";setTimeout(()=>b.textContent="Partager la recette",2000)}}
+const nomLev=e=>e.lev==="seche"?"Levure sèche":"Levure fraîche";
+
+const RECETTES={
+  pizza:{
+    nom:"Pizza napolitaine",
+    depart:{nb:4,poids:250,hydra:62,sel:2.8,temp:20,heures:24,frigo:0,lev:"fraiche"},
+    groupes:[
+      ["Pâtons",{nb:["Nombre de pâtons",1,50,1,""],poids:["Poids d’un pâton",180,320,5," g"],hydra:["Hydratation",55,80,1," %"],sel:["Sel (sur la farine)",1.5,3.5,.1," %",1]}],
+      ["Pousse",{temp:TEMP,heures:["Temps à température ambiante",3,48,1," h"],frigo:FRIGO}]],
+    choix:LEVURE, note:NOTE_LEVURE,
+    calcul(e){
+      const l=pctLevure(e),total=e.nb*e.poids,F=total/(1+(e.hydra+e.sel+l)/100),lev=F*l/100;
+      return{total,resume:`${e.nb} pâton${s(e.nb)} de ${e.poids} g, soit ${gr(total)} de pâte`,alertes:alertesLevure(e,lev),
+        ing:[["Farine",F,0],["Eau",F*e.hydra/100,0],["Sel",F*e.sel/100,1],[nomLev(e),lev,2]]};
+    },
+    methode(e,q){
+      const boule=Math.min(6,Math.floor(e.heures/2)),masse=e.heures-boule;
+      return[
+        ["Mélange",`Dissous la levure (${q[3]}) dans l’eau fraîche (${q[1]}). Ajoute la farine (${q[0]}) petit à petit, puis le sel (${q[2]}) une fois la pâte formée.`],
+        ["Pétris","10 à 15 minutes à la main, jusqu’à une pâte lisse et souple. Si elle résiste, laisse-la reposer 10 minutes et reprends."],
+        ...(e.frigo?[
+          ["Première pousse",`Couvre et laisse 1 h à ${e.temp} °C.`],
+          ["Frigo",`Mets la pâte bien couverte au frigo pendant ${e.frigo} h.`],
+          ...(masse>1?[["Retour à température",`Sors la pâte et laisse-la ${masse-1} h à ${e.temp} °C, couverte.`]]:[])
+        ]:[["Première pousse",`Couvre et laisse la pâte en une seule masse ${masse} h à ${e.temp} °C.`]]),
+        ["Boule",`Divise en ${e.nb} pâton${s(e.nb)} de ${e.poids} g et forme des boules bien serrées. Laisse-les pousser ${boule} h à ${e.temp} °C, dans un bac fermé et légèrement fariné.`],
+        ["Étale","À la main, du centre vers le bord, sans écraser le bord : c’est l’air qu’il contient qui fait gonfler la corniche. Évite le rouleau."],
+        ["Cuis","Four à pizza : 430 à 480 °C, 60 à 90 secondes, en tournant la pizza. Four de cuisine : au maximum, sur une pierre ou un acier préchauffé au moins 45 minutes, 5 à 8 minutes."]];
+    }},
+  focaccia:{
+    nom:"Focaccia",
+    depart:{nb:1,long:40,larg:30,epais:.7,hydra:75,sel:2.5,huile:4,temp:20,heures:5,frigo:0,lev:"fraiche"},
+    groupes:[
+      ["Plaque",{nb:["Nombre de plaques",1,6,1,""],long:["Longueur",15,60,1," cm"],larg:["Largeur",15,45,1," cm"],epais:["Épaisseur (pâte par cm²)",.5,1,.05," g",2]}],
+      ["Pâte",{hydra:["Hydratation",60,85,1," %"],sel:["Sel (sur la farine)",1.5,3,.1," %",1],huile:["Huile d’olive (sur la farine)",0,10,1," %"]}],
+      ["Pousse",{temp:TEMP,heures:["Temps à température ambiante",3,24,1," h"],frigo:FRIGO}]],
+    choix:LEVURE, note:"Épaisseur : 0,5 g donne une focaccia fine, 0,7 g une classique, 0,9 g une bien haute. "+NOTE_LEVURE,
+    calcul(e){
+      const l=pctLevure(e),un=e.long*e.larg*e.epais,total=e.nb*un,F=total/(1+(e.hydra+e.sel+e.huile+l)/100),lev=F*l/100;
+      return{total,un,resume:`${e.nb} plaque${s(e.nb)} de ${e.long} × ${e.larg} cm, soit ${gr(total)} de pâte`,alertes:alertesLevure(e,lev),
+        ing:[["Farine",F,0],["Eau",F*e.hydra/100,0],["Sel",F*e.sel/100,1],["Huile",F*e.huile/100,0],[e.lev==="seche"?"Lev. sèche":"Lev. fraîche",lev,2]]};
+    },
+    methode(e,q,r){
+      const plaque=Math.min(2,Math.floor(e.heures/2)),masse=e.heures-plaque;
+      return[
+        ["Mélange",`Dissous la levure (${q[4]}) dans l’eau (${q[1]}). Ajoute la farine (${q[0]}), mélange, puis incorpore le sel (${q[2]})${e.huile?` et l’huile (${q[3]})`:""}. La pâte est collante, c’est normal.`],
+        ["Plie","Pendant la première heure, fais 3 séries de plis espacées de 20 minutes : mains mouillées, étire chaque côté et rabats-le au centre."],
+        ...(e.frigo?[
+          ["Frigo",`Après cette première heure, mets la pâte couverte au frigo pendant ${e.frigo} h.`],
+          ...(masse>1?[["Retour à température",`Sors la pâte et laisse-la ${masse-1} h à ${e.temp} °C, couverte.`]]:[])
+        ]:[["Première pousse",`Laisse pousser à couvert à ${e.temp} °C, ${masse} h au total depuis le mélange.`]]),
+        ["Mets en plaque",`Huile généreusement ${e.nb>1?`les ${e.nb} plaques et verse ${gr(r.un)} de pâte dans chacune`:"la plaque et verse la pâte"}. Étale du bout des doigts. Si elle se rétracte, attends 15 minutes et recommence.`],
+        ["Deuxième pousse",`Laisse ${plaque} h à ${e.temp} °C, jusqu’à ce que la pâte soit gonflée et pleine de bulles.`],
+        ["Garnis","Par plaque, fouette 30 g d’eau, 20 g d’huile et une pincée de sel (en plus des quantités du haut). Verse sur la pâte et enfonce tes doigts jusqu’au fond. Ajoute gros sel et romarin."],
+        ["Cuis","220 °C, 20 à 25 minutes, jusqu’à une belle couleur dorée. Démoule vite sur une grille pour garder le dessous croustillant."]];
+    }},
+  pain:{
+    nom:"Pain au levain",
+    depart:{nb:1,poids:900,hydra:70,sel:2,levain:20,temp:22,type:"liquide"},
+    groupes:[
+      ["Pains",{nb:["Nombre de pains",1,12,1,""],poids:["Poids de pâte par pain",400,1500,50," g"],hydra:["Hydratation totale",60,85,1," %"],sel:["Sel (sur la farine)",1.5,2.5,.1," %",1]}],
+      ["Levain",{levain:["Quantité de levain (sur la farine)",10,40,1," %"],temp:TEMP}]],
+    choix:{titre:"Type de levain",cle:"type",options:{liquide:"Liquide (100 %)",dur:"Dur (50 %)"}},
+    note:"L’hydratation et le sel tiennent compte de la farine et de l’eau déjà dans ton levain. Le temps de pousse est une estimation : fie-toi surtout au volume de la pâte.",
+    // Pointage : repère de 4 h 30 à 24 °C avec 20 % de levain.
+    calcul(e){
+      const hl=e.type==="dur"?.5:1,total=e.nb*e.poids,FT=total/(1+(e.hydra+e.sel)/100);
+      const F=FT/(1+e.levain/100/(1+hl)),L=F*e.levain/100;
+      const h=Math.round(9*2**((24-e.temp)/8)*Math.sqrt(20/e.levain))/2,duree=Math.floor(h)+" h"+(h%1?" 30":"");
+      return{total,duree,resume:`${e.nb} pain${s(e.nb)} de ${gr(e.poids)}, première pousse : environ ${duree}`,alertes:[],
+        ing:[["Farine",F,0],["Eau",FT*e.hydra/100-L*hl/(1+hl),0],["Sel",FT*e.sel/100,1],["Levain",L,0]]};
+    },
+    methode(e,q,r){return[
+      ["Prépare le levain",`Nourris-le quelques heures avant. Il est prêt quand il a au moins doublé et qu’il est plein de bulles. Il t’en faut ${q[3]} ; garde un peu du reste pour la prochaine fois.`],
+      ["Autolyse",`Mélange la farine (${q[0]}) et l’eau (${q[1]}), sans pétrir. Couvre et laisse reposer 45 minutes.`],
+      ["Incorpore",`Ajoute le levain (${q[3]}), puis le sel (${q[2]}), en pinçant la pâte avec les mains mouillées.`],
+      ["Première pousse",`Environ ${r.duree} à ${e.temp} °C, à couvert. Pendant les 2 premières heures, fais 4 séries de plis espacées de 30 minutes. Arrête quand la pâte a pris environ la moitié de son volume et tremblote.`],
+      ["Façonne",`${e.nb>1?`Divise en ${e.nb} pâtons de ${gr(e.poids)}. `:""}Préforme en boule, laisse détendre 20 minutes, puis façonne bien serré. Pose dans un banneton fariné, soudure vers le haut.`],
+      ["Frigo","12 à 16 h au frigo, à couvert. Le pain aura plus de goût et sera plus facile à grigner."],
+      ["Préchauffe","Four à 250 °C avec une cocotte en fonte et son couvercle, au moins 45 minutes. La cocotte est brûlante, poignées comprises : mets de vrais gants de four."],
+      ["Cuis","Retourne le pain sur du papier cuisson, entaille-le avec une lame et dépose-le dans la cocotte. 20 minutes avec couvercle, puis 20 à 25 minutes sans couvercle à 230 °C. À cœur, il doit atteindre environ 96 °C."],
+      ["Laisse refroidir","Au moins 1 h 30 sur une grille avant de couper, sinon la mie reste collante."]];}}
 };
-maj();
+
+// Réglages, gardés séparément pour chaque recette
+let page="pizza";const etats={};
+let garde={};
+try{garde=JSON.parse(localStorage.getItem("pate2"))||{pizza:JSON.parse(localStorage.getItem("pate"))}}catch(_){}
+for(const p in RECETTES){
+  const R=RECETTES[p],g=garde[p]||{},e=etats[p]={...R.depart};
+  for(const[,ch]of R.groupes)for(const k in ch)if(Number.isFinite(g[k]))e[k]=Math.min(ch[k][2],Math.max(ch[k][1],g[k]));
+  if(R.choix.options[g[R.choix.cle]])e[R.choix.cle]=g[R.choix.cle];
+}
+if(RECETTES[garde.page])page=garde.page;
+const champs=()=>Object.assign({},...RECETTES[page].groupes.map(g=>g[1]));
+
+function ouvrir(p){
+  page=p;const R=RECETTES[p],zone=$("reglages");zone.textContent="";
+  for(const[titre,ch]of R.groupes){
+    const h=document.createElement("h2");h.textContent=titre;zone.append(h);
+    for(const k in ch){
+      const[n,min,max,pas]=ch[k],d=document.createElement("div");d.className="ligne";
+      d.innerHTML=`<div class="tete"><label for="${k}">${n}</label><div class="pas"><button type="button" aria-label="Diminuer : ${n}">−</button><output id="o-${k}" for="${k}"></output><button type="button" aria-label="Augmenter : ${n}">+</button></div></div><input type="range" id="${k}" min="${min}" max="${max}" step="${pas}">`;
+      const set=v=>{etats[page][k]=Math.min(max,Math.max(min,Math.round(v*100)/100));maj()};
+      const[b1,b2]=d.querySelectorAll("button");
+      b1.onclick=()=>set(etats[page][k]-pas);b2.onclick=()=>set(etats[page][k]+pas);
+      d.querySelector("input").oninput=x=>set(+x.target.value);
+      zone.append(d);
+    }
+  }
+  const C=R.choix,h=document.createElement("h2"),c=document.createElement("div");
+  h.textContent=C.titre;c.className="choix";
+  for(const v in C.options){
+    const b=document.createElement("button");b.type="button";b.dataset.v=v;b.textContent=C.options[v];
+    b.onclick=()=>{etats[page][C.cle]=v;maj()};c.append(b);
+  }
+  zone.append(h,c);
+  $("note").textContent=R.note;
+  document.querySelectorAll("[data-page]").forEach(b=>b.dataset.page===p?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  maj();scrollTo(0,0);
+}
+const quantites=r=>r.ing.map(([,x,d])=>gr(x,d));
+function maj(){
+  const R=RECETTES[page],e=etats[page],ch=champs(),r=R.calcul(e);
+  for(const k in ch){$(k).value=e[k];$("o-"+k).textContent=f(e[k],ch[k][5]||0)+ch[k][4]}
+  $("res").className="res"+(r.ing.length>4?" cinq":"");
+  $("res").innerHTML=r.ing.map(([n,x,d])=>`<div><dt>${n}</dt><dd>${x>=10000?f(x/1000,2)+" <small>kg</small>":f(x,d)+" <small>g</small>"}</dd></div>`).join("");
+  $("total").textContent=r.resume;
+  $("alerte").textContent=r.alertes.join(" ");$("alerte").hidden=!r.alertes.length;
+  $("methode").innerHTML=R.methode(e,quantites(r),r).map(([t,x])=>`<li><b>${t}</b>${x}</li>`).join("");
+  document.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===e[R.choix.cle]));
+  try{localStorage.setItem("pate2",JSON.stringify({page,...etats}))}catch(_){}
+}
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>ouvrir(b.dataset.page));
+$("raz").onclick=()=>{etats[page]={...RECETTES[page].depart};maj()};
+$("partage").onclick=async()=>{
+  const R=RECETTES[page],e=etats[page],r=R.calcul(e),q=quantites(r),b=$("partage");
+  const pousse=e.heures?`\n\nPousse : ${e.heures} h à ${e.temp} °C${e.frigo?` + ${e.frigo} h au frigo`:""}`:`\n\nTempérature : ${e.temp} °C, levain ${e.type}`;
+  const t=`Pâte & Son : ${R.nom}\n${r.resume}\n\n${r.ing.map(([n],i)=>`${n} : ${q[i]}`).join("\n")}${pousse}`;
+  const dire=m=>{b.textContent=m;setTimeout(()=>b.textContent="Partager la recette",2000)};
+  try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);dire("Recette copiée")}}
+  catch(x){if(x.name!=="AbortError")dire("Partage impossible ici")}
+};
+ouvrir(page);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
